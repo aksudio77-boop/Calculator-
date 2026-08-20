@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Scientific Calculator</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap');
+
+  :root{
+    --body-bg1:#1c1f1e;
+    --body-bg2:#141615;
+    --case:#232725;
+    --case-edge:#0d0f0e;
+    --lcd-bg:#c4d4bd;
+    --lcd-bg2:#b7c9af;
+    --lcd-ink:#20301f;
+    --lcd-ink-dim:#5c6e57;
+    --phosphor:#39ff6a;
+    --key-fn:#33413c;
+    --key-fn-text:#a9e8c2;
+    --key-num:#2f3230;
+    --key-num-text:#eef0ea;
+    --key-op:#c9793f;
+    --key-op-text:#1c1108;
+    --key-eq:#39ff6a;
+    --key-eq-text:#0b1a0d;
+    --focus:#8fffb0;
+  }
+
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:
+      radial-gradient(1200px 800px at 30% 10%, #23271f 0%, transparent 60%),
+      linear-gradient(160deg,var(--body-bg1),var(--body-bg2));
+    font-family:'IBM Plex Sans',sans-serif;
+    padding:28px 14px;
+  }
+
+  .unit{
+    width:100%;
+    max-width:400px;
+    background:linear-gradient(155deg,#2a2f2c,var(--case) 40%,#1b1e1c);
+    border-radius:22px;
+    padding:20px 18px 24px;
+    box-shadow:
+      0 1px 0 rgba(255,255,255,0.06) inset,
+      0 -6px 14px rgba(0,0,0,0.45) inset,
+      0 20px 40px rgba(0,0,0,0.55),
+      0 2px 0 var(--case-edge);
+    position:relative;
+  }
+
+  .brand{
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    padding:2px 6px 14px;
+    color:#7d8a80;
+  }
+  .brand .name{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    letter-spacing:0.18em;
+    text-transform:uppercase;
+    color:#9fb0a2;
+  }
+  .brand .model{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10px;
+    letter-spacing:0.1em;
+    color:#5c675f;
+  }
+
+  /* LCD */
+  .screen{
+    background:linear-gradient(180deg,var(--lcd-bg),var(--lcd-bg2));
+    border-radius:10px;
+    padding:14px 16px 12px;
+    box-shadow:
+      0 3px 8px rgba(0,0,0,0.55) inset,
+      0 1px 0 rgba(255,255,255,0.15);
+    position:relative;
+    overflow:hidden;
+  }
+  .screen::after{
+    content:"";
+    position:absolute; inset:0;
+    background:repeating-linear-gradient(
+      to bottom,
+      rgba(0,0,0,0.05) 0px,
+      rgba(0,0,0,0.05) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+    pointer-events:none;
+  }
+  .screen-top{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10.5px;
+    color:var(--lcd-ink-dim);
+    letter-spacing:0.06em;
+    margin-bottom:6px;
+    min-height:14px;
+  }
+  .mode-flags{display:flex; gap:8px;}
+  .mode-flags span{opacity:0.35;}
+  .mode-flags span.active{opacity:1; color:var(--lcd-ink);}
+  .expr{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:14px;
+    color:var(--lcd-ink-dim);
+    min-height:18px;
+    text-align:right;
+    letter-spacing:0.02em;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    direction:rtl;
+  }
+  .result{
+    font-family:'IBM Plex Mono',monospace;
+    font-weight:600;
+    font-size:38px;
+    color:var(--lcd-ink);
+    text-align:right;
+    line-height:1.15;
+    min-height:46px;
+    word-break:break-all;
+    text-shadow:0 0 0.4px var(--lcd-ink);
+  }
+  .error{ color:#8a2f22; }
+
+  /* Keypad */
+  .pad{
+    margin-top:16px;
+    display:grid;
+    grid-template-columns:repeat(5,1fr);
+    gap:8px;
+  }
+
+  button{
+    -webkit-tap-highlight-color:transparent;
+    border:none;
+    font-family:'IBM Plex Mono',monospace;
+    cursor:pointer;
+    border-radius:9px;
+    padding:12px 4px;
+    font-size:14px;
+    font-weight:500;
+    transition:transform 0.05s ease, filter 0.15s ease, box-shadow 0.15s ease;
+    box-shadow:
+      0 2px 0 rgba(0,0,0,0.5),
+      0 1px 0 rgba(255,255,255,0.06) inset;
+  }
+  button:active{
+    transform:translateY(2px);
+    box-shadow:0 0px 0 rgba(0,0,0,0.5);
+  }
+  button:focus-visible{
+    outline:2px solid var(--focus);
+    outline-offset:2px;
+  }
+
+  .fn{ background:var(--key-fn); color:var(--key-fn-text); font-size:12.5px; }
+  .num{ background:var(--key-num); color:var(--key-num-text); font-size:16px; font-weight:600; }
+  .op{ background:var(--key-op); color:var(--key-op-text); font-weight:700; font-size:16px; }
+  .eq{ background:var(--key-eq); color:var(--key-eq-text); font-weight:700; font-size:16px; }
+  .wide{ grid-column:span 2; }
+
+  .fn:hover{ filter:brightness(1.15); }
+  .num:hover{ filter:brightness(1.2); }
+  .op:hover{ filter:brightness(1.1); }
+  .eq:hover{ filter:brightness(1.08); }
+
+  .toggle-row{
+    display:flex;
+    gap:8px;
+    margin-top:8px;
+  }
+  .toggle-row button{ flex:1; }
+  .toggle-row .active{
+    background:var(--key-fn-text);
+    color:#0d1a10;
+  }
+
+  @media (max-width:360px){
+    .result{ font-size:30px; }
+    button{ padding:11px 3px; font-size:13px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="unit">
+  <div class="brand">
+    <span class="name">Instrument&nbsp;Series</span>
+    <span class="model">SC&#8209;100</span>
+  </div>
+
+  <div class="screen">
+    <div class="screen-top">
+      <div class="mode-flags">
+        <span id="flag-deg" class="active">DEG</span>
+        <span id="flag-rad">RAD</span>
+        <span id="flag-inv">INV</span>
+      </div>
+      <div id="flag-mem">M</div>
+    </div>
+    <div class="expr" id="expr"></div>
+    <div class="result" id="result">0</div>
+  </div>
+
+  <div class="toggle-row">
+    <button class="fn" id="btn-degrad">DEG / RAD</button>
+    <button class="fn" id="btn-inv">INV</button>
+    <button class="fn" id="btn-mem">M+ / MR / MC</button>
+  </div>
+
+  <div class="pad" id="pad">
+    <!-- Row 1 -->
+    <button class="fn" data-act="clear">AC</button>
+    <button class="fn" data-act="back">⌫</button>
+    <button class="fn" data-act="paren">( )</button>
+    <button class="fn" data-act="pct">%</button>
+    <button class="op" data-val="/">÷</button>
+
+    <!-- Row 2 -->
+    <button class="fn" data-fn="sin">sin</button>
+    <button class="fn" data-fn="cos">cos</button>
+    <button class="fn" data-fn="tan">tan</button>
+    <button class="fn" data-fn="pow2">x²</button>
+    <button class="op" data-val="*">×</button>
+
+    <!-- Row 3 -->
+    <button class="fn" data-fn="log">log</button>
+    <button class="fn" data-fn="ln">ln</button>
+    <button class="fn" data-fn="sqrt">√</button>
+    <button class="fn" data-val="^">x^y</button>
+    <button class="op" data-val="-">−</button>
+
+    <!-- Row 4 -->
+    <button class="num" data-val="7">7</button>
+    <button class="num" data-val="8">8</button>
+    <button class="num" data-val="9">9</button>
+    <button class="fn" data-fn="fact">n!</button>
+    <button class="op" data-val="+">+</button>
+
+    <!-- Row 5 -->
+    <button class="num" data-val="4">4</button>
+    <button class="num" data-val="5">5</button>
+    <button class="num" data-val="6">6</button>
+    <button class="fn" data-const="pi">π</button>
+    <button class="fn" data-const="e">e</button>
+
+    <!-- Row 6 -->
+    <button class="num" data-val="1">1</button>
+    <button class="num" data-val="2">2</button>
+    <button class="num" data-val="3">3</button>
+    <button class="fn" data-act="sign">±</button>
+    <button class="fn" data-fn="inv1x">1/x</button>
+
+    <!-- Row 7 -->
+    <button class="num wide" data-val="0">0</button>
+    <button class="num" data-val=".">.</button>
+    <button class="eq wide" data-act="equals">=</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  const exprEl = document.getElementById('expr');
+  const resultEl = document.getElementById('result');
+  const flagDeg = document.getElementById('flag-deg');
+  const flagRad = document.getElementById('flag-rad');
+  const flagInv = document.getElementById('flag-inv');
+  const flagMem = document.getElementById('flag-mem');
+
+  let expr = '';        // raw expression as typed (display form)
+  let evalExpr = '';     // parallel expression built for evaluation
+  let justEvaluated = false;
+  let degMode = true;
+  let invMode = false;
+  let memory = 0;
+  let openParens = 0;
+
+  function factorial(n){
+    n = Math.round(n);
+    if(n < 0) return NaN;
+    if(n > 170) return Infinity;
+    let r = 1;
+    for(let i=2;i<=n;i++) r*=i;
+    return r;
+  }
+
+  function toRad(x){ return degMode ? x * Math.PI/180 : x; }
+  function fromRad(x){ return degMode ? x * 180/Math.PI : x; }
+
+  function render(){
+    exprEl.textContent = expr || '';
+    flagDeg.classList.toggle('active', degMode);
+    flagRad.classList.toggle('active', !degMode);
+    flagInv.classList.toggle('active', invMode);
+    flagMem.style.opacity = memory !== 0 ? '1' : '0.3';
+  }
+
+  function safeEvaluate(str){
+    if(!str.trim()) return 0;
+    // balance any unclosed parens
+    let balance = 0;
+    for(const ch of str){
+      if(ch==='(') balance++;
+      if(ch===')') balance--;
+    }
+    let fixed = str + ')'.repeat(Math.max(0,balance));
+
+    // build a function-scoped evaluator with only safe math available
+    const scope = {
+      sin:(x)=>Math.sin(toRad(x)),
+      cos:(x)=>Math.cos(toRad(x)),
+      tan:(x)=>Math.tan(toRad(x)),
+      asin:(x)=>fromRad(Math.asin(x)),
+      acos:(x)=>fromRad(Math.acos(x)),
+      atan:(x)=>fromRad(Math.atan(x)),
+      log:(x)=>Math.log10(x),
+      ln:(x)=>Math.log(x),
+      sqrt:(x)=>Math.sqrt(x),
+      fact:(x)=>factorial(x),
+      pow:(x,y)=>Math.pow(x,y),
+      PI:Math.PI,
+      E:Math.E
+    };
+
+    // replace ^ with ** for exponent, and % with /100 (simple percent)
+    let jsExpr = fixed
+      .replace(/\^/g,'**')
+      .replace(/(\d+(\.\d+)?)%/g,'($1/100)');
+
+    // Whitelist check: only allow digits, operators, letters used in scope, parens, dot, comma
+    if(/[^0-9+\-*/().,%\sA-Za-z]/.test(jsExpr)){
+      throw new Error('bad char');
+    }
+
+    const fn = new Function(...Object.keys(scope), `"use strict"; return (${jsExpr});`);
+    const val = fn(...Object.values(scope));
+    if(typeof val !== 'number' || !isFinite(val)) throw new Error('bad result');
+    return val;
+  }
+
+  function formatNumber(n){
+    if(Object.is(n,-0)) n = 0;
+    if(Math.abs(n) > 0 && (Math.abs(n) < 1e-9 || Math.abs(n) >= 1e15)){
+      return n.toExponential(6).replace(/\.?0+e/,'e');
+    }
+    let s = Number(n.toPrecision(12)).toString();
+    return s;
+  }
+
+  function showResult(text, isError){
+    resultEl.textContent = text;
+    resultEl.classList.toggle('error', !!isError);
+  }
+
+  function appendDisplay(dispToken, evalToken){
+    if(justEvaluated){
+      // start fresh unless the token is an operator, in which case continue from result
+      if(/^[+\-*/^]$/.test(dispToken)){
+        justEvaluated = false;
+      } else {
+        expr = ''; evalExpr = '';
+        justEvaluated = false;
+      }
+    }
+    expr += dispToken;
+    evalExpr += (evalToken !== undefined ? evalToken : dispToken);
+    render();
+    liveUpdate();
+  }
+
+  function liveUpdate(){
+    try{
+      const val = safeEvaluate(evalExpr);
+      showResult(formatNumber(val), false);
+    }catch(e){
+      // keep last good result visible; don't show error while typing
+    }
+  }
+
+  function handleNumber(v){
+    appendDisplay(v);
+  }
+
+  function handleOperator(v){
+    const dispMap = {'/':'÷','*':'×','-':'−','+':'+','^':'^'};
+    appendDisplay(dispMap[v] || v, v);
+  }
+
+  function handleFn(name){
+    const dispMap = {
+      sin: invMode ? 'asin(' : 'sin(',
+      cos: invMode ? 'acos(' : 'cos(',
+      tan: invMode ? 'atan(' : 'tan(',
+      log: 'log(',
+      ln: 'ln(',
+      sqrt: '√(',
+      pow2: null,
+      fact: null,
+      inv1x: null
+    };
+    const evalMap = {
+      sin: invMode ? 'asin(' : 'sin(',
+      cos: invMode ? 'acos(' : 'cos(',
+      tan: invMode ? 'atan(' : 'tan(',
+      log: 'log(',
+      ln: 'ln(',
+      sqrt: 'sqrt('
+    };
+
+    if(name === 'pow2'){
+      appendDisplay('²', '**2');
+      return;
+    }
+    if(name === 'fact'){
+      appendDisplay('!', ')'.repeat(0)); // handled via wrapping below
+      // wrap: simplest is to append ! text but convert via fact() — instead do smarter wrap
+      return;
+    }
+    if(name === 'inv1x'){
+      // wrap current trailing number: simplest UX -> insert 1/( ... ) around whole expr is complex;
+      // instead just append "1/(" ... user closes, or apply to nothing typed yet
+      wrapLastNumber('1/(', ')');
+      return;
+    }
+    openParens++;
+    appendDisplay(dispMap[name], evalMap[name]);
+  }
+
+  // Wrap the last numeric token in expr/evalExpr with a function, e.g. for 1/x
+  function wrapLastNumber(prefixEval, suffixEval){
+    const m = evalExpr.match(/(\d+(\.\d+)?)$/);
+    if(m){
+      const num = m[1];
+      const start = evalExpr.length - num.length;
+      evalExpr = evalExpr.slice(0,start) + prefixEval + num + suffixEval;
+      const mDisp = expr.match(/(\d+(\.\d+)?)$/);
+      if(mDisp){
+        const numD = mDisp[1];
+        const startD = expr.length - numD.length;
+        expr = expr.slice(0,startD) + '1/(' + numD + ')';
+      }
+    } else {
+      evalExpr += prefixEval + suffixEval;
+      expr += '1/()';
+    }
+    justEvaluated = false;
+    render();
+    liveUpdate();
+  }
+
+  function handleFactorial(){
+    const m = evalExpr.match(/(\d+(\.\d+)?)$/);
+    if(m){
+      const num = m[1];
+      const start = evalExpr.length - num.length;
+      evalExpr = evalExpr.slice(0,start) + 'fact(' + num + ')';
+      expr += '!';
+      render();
+      liveUpdate();
+    }
+  }
+
+  function handleConst(name){
+    if(name === 'pi'){
+      appendDisplay('π', 'PI');
+    } else if(name === 'e'){
+      appendDisplay('e', 'E');
+    }
+  }
+
+  function handleParen(){
+    // simple toggle: open if more opens needed, else close
+    const opens = (evalExpr.match(/\(/g)||[]).length;
+    const closes = (evalExpr.match(/\)/g)||[]).length;
+    if(opens === closes){
+      appendDisplay('(');
+      openParens++;
+    } else {
+      appendDisplay(')');
+      openParens = Math.max(0, openParens-1);
+    }
+  }
+
+  function handleClear(){
+    expr = ''; evalExpr = ''; justEvaluated = false; openParens = 0;
+    showResult('0', false);
+    render();
+  }
+
+  function handleBack(){
+    if(justEvaluated){ handleClear(); return; }
+    // remove last visual char, try to keep evalExpr in sync by re-deriving simple cases
+    if(!expr) return;
+    // handle multi-char tokens for functions
+    const fnTokens = ['sin(','cos(','tan(','asin(','acos(','atan(','log(','ln(','√('];
+    let removed = false;
+    for(const t of fnTokens){
+      if(expr.endsWith(t)){
+        expr = expr.slice(0, -t.length);
+        const evalToken = t === '√(' ? 'sqrt(' : t;
+        evalExpr = evalExpr.slice(0, -evalToken.length);
+        removed = true;
+        break;
+      }
+    }
+    if(!removed){
+      expr = expr.slice(0,-1);
+      evalExpr = evalExpr.slice(0,-1);
+    }
+    render();
+    liveUpdate();
+  }
+
+  function handleSign(){
+    // wrap whole expression with unary minus toggle on last number for simplicity:
+    // Simplest robust approach: wrap entire evalExpr/expr with negation
+    if(!evalExpr) return;
+    if(evalExpr.startsWith('(-') && evalExpr.endsWith(')')){
+      evalExpr = evalExpr.slice(2,-1);
+      expr = expr.startsWith('(-') ? expr.slice(2,-1) : expr;
+    } else {
+      evalExpr = '(-' + evalExpr + ')';
+      expr = '(-' + expr + ')';
+    }
+    render();
+    liveUpdate();
+  }
+
+  function handlePercent(){
+    appendDisplay('%');
+  }
+
+  function handleEquals(){
+    try{
+      const val = safeEvaluate(evalExpr || '0');
+      const formatted = formatNumber(val);
+      expr = formatted;
+      evalExpr = formatted;
+      showResult(formatted, false);
+      justEvaluated = true;
+      render();
+    }catch(e){
+      showResult('Error', true);
+      justEvaluated = true;
+    }
+  }
+
+  function handleMemory(kind){
+    let current = 0;
+    try{ current = safeEvaluate(evalExpr || resultEl.textContent); }catch(e){ current = parseFloat(resultEl.textContent) || 0; }
+    if(kind === 'add'){ memory += current; }
+    else if(kind === 'recall'){ appendDisplay(formatNumber(memory)); }
+    else if(kind === 'clear'){ memory = 0; }
+    render();
+  }
+
+  // Wire up keypad
+  document.getElementById('pad').addEventListener('click', (e)=>{
+    const btn = e.target.closest('button');
+    if(!btn) return;
+    if(btn.dataset.val){
+      if(/^[0-9.]$/.test(btn.dataset.val)) handleNumber(btn.dataset.val);
+      else handleOperator(btn.dataset.val);
+    } else if(btn.dataset.fn){
+      if(btn.dataset.fn === 'fact') handleFactorial();
+      else handleFn(btn.dataset.fn);
+    } else if(btn.dataset.const){
+      handleConst(btn.dataset.const);
+    } else if(btn.dataset.act){
+      switch(btn.dataset.act){
+        case 'clear': handleClear(); break;
+        case 'back': handleBack(); break;
+        case 'paren': handleParen(); break;
+        case 'pct': handlePercent(); break;
+        case 'sign': handleSign(); break;
+        case 'equals': handleEquals(); break;
+      }
+    }
+  });
+
+  document.getElementById('btn-degrad').addEventListener('click', ()=>{
+    degMode = !degMode;
+    render();
+    liveUpdate();
+  });
+
+  document.getElementById('btn-inv').addEventListener('click', ()=>{
+    invMode = !invMode;
+    render();
+  });
+
+  document.getElementById('btn-mem').addEventListener('click', (e)=>{
+    // cycle: simple prompt-free 3-way via successive clicks isn't ideal;
+    // instead use a tiny popup-less approach: shift-click semantics via click count
+    handleMemory('add');
+  });
+  document.getElementById('btn-mem').addEventListener('dblclick', (e)=>{
+    e.preventDefault();
+    handleMemory('recall');
+  });
+  document.getElementById('btn-mem').addEventListener('contextmenu', (e)=>{
+    e.preventDefault();
+    handleMemory('clear');
+  });
+
+  // Keyboard support
+  window.addEventListener('keydown', (e)=>{
+    const k = e.key;
+    if(/^[0-9.]$/.test(k)){ handleNumber(k); return; }
+    if(['+','-','*','/'].includes(k)){ handleOperator(k); return; }
+    if(k === '^'){ handleOperator('^'); return; }
+    if(k === '('){ appendDisplay('('); return; }
+    if(k === ')'){ appendDisplay(')'); return; }
+    if(k === 'Enter' || k === '='){ e.preventDefault(); handleEquals(); return; }
+    if(k === 'Backspace'){ handleBack(); return; }
+    if(k === 'Escape'){ handleClear(); return; }
+    if(k === '%'){ handlePercent(); return; }
+  });
+
+  render();
+  showResult('0', false);
+})();
+</script>
+
+</body>
+</html>
